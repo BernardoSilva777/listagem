@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema de Inscritos</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* 🔥 MENU MELHORADO */
+    .menu {
+      width: 240px;
+      background: linear-gradient(180deg, #0f172a, #1e293b);
+      color: white;
+      padding: 22px 18px;
+    }
+
+    .menu h2 {
+      font-size: 18px;
+      margin-bottom: 25px;
+      opacity: 0.9;
+    }
+
+    .menu a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      transition: 0.2s;
+      font-size: 14px;
+    }
+
+    .menu a:hover {
+      background: rgba(255,255,255,0.08);
+      transform: translateX(3px);
+      color: white;
+    }
+
+    .menu a.active {
+      background: #2563eb;
+      color: white;
+    }
+
+    /* CONTEÚDO */
+    .conteudo {
+      flex: 1;
+      padding: 25px;
+    }
+
+    h1 {
+      margin-top: 0;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    /* CARDS */
+    .card {
+      background: white;
+      margin: 10px 0;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .card:hover {
+      transform: scale(1.01);
+    }
+
+    .nome {
+      font-size: 16px;
+      font-weight: bold;
+      color: #111;
+    }
+
+    .cpf {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    /* MODAL */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      width: 380px;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .close {
+      float: right;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .campo {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-left: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <!-- MENU -->
+  <div class="menu">
+    <h2>📊 Sistema</h2>
+
+    <a href="#" class="active">📋 Inscritos</a>
+    <a href="#">➕ Cadastrar</a>
+    <a href="#">⚙ Configurações</a>
+  </div>
+
+  <!-- CONTEÚDO -->
+  <div class="conteudo">
+
+    <h1>📋 Lista de Inscritos</h1>
+
+    <input type="text" id="busca" placeholder="Pesquisar nome ou CPF..." onkeyup="filtrar()">
+
+    <div id="lista"></div>
+
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+
+    <span class="close" onclick="fecharModal()">❌</span>
+
+    <div id="perfil"></div>
+
+  </div>
+</div>
+
+<script>
+
+let dados = [];
+
+async function carregar() {
+  const res = await fetch('http://localhost:3000/inscritos');
+  dados = await res.json();
+  render(dados);
+}
+
+/* 🔥 FORMATA CPF */
+function formatarCPF(cpf) {
+  if (!cpf) return '';
+  cpf = String(cpf).replace(/\D/g, '');
+  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+
+/* 🔥 PEGA DADOS CORRETOS */
+function pegarValores(item) {
+  return {
+    nome:
+      item.nome ||
+      item.NOME ||
+      item.nome_completo ||
+      item.nome_candidato ||
+      'Sem nome',
+
+    cpf:
+      item.cpf ||
+      item.CPF ||
+      item.cpf_candidato ||
+      'Sem CPF'
+  };
+}
+
+/* 🔥 LISTA */
+function render(lista) {
+  const div = document.getElementById('lista');
+  div.innerHTML = '';
+
+  lista.forEach(item => {
+
+    const info = pegarValores(item);
+
+    div.innerHTML += `
+      <div class="card" onclick='abrirPerfil(${JSON.stringify(item)})'>
+        <div class="nome">${info.nome}</div>
+        <div class="cpf">CPF: ${formatarCPF(info.cpf)}</div>
+      </div>
+    `;
+  });
+}
+
+/* 🔥 BUSCA */
+function filtrar() {
+  const texto = document.getElementById('busca').value.toLowerCase();
+
+  const filtrado = dados.filter(item =>
+    Object.values(item).some(v =>
+      String(v).toLowerCase().includes(texto)
+    )
+  );
+
+  render(filtrado);
+}
+
+/* 🔥 PERFIL */
+function abrirPerfil(item) {
+  let html = `<h3>📄 Perfil do Candidato</h3><hr>`;
+
+  for (let key in item) {
+    html += `<div class="campo"><b>${key}:</b> ${item[key]}</div>`;
+  }
+
+  document.getElementById('perfil').innerHTML = html;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function fecharModal() {
+  document.getElementById('modal').style.display = 'none';
+}
+
+window.onload = carregar;
+
+</script>
+
+</body>
+</html>
